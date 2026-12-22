@@ -186,9 +186,20 @@ header #zona .fila button.grande{font-size:.95rem;padding:9px 14px}
 .tipo{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--linea);border-radius:10px;overflow:hidden;margin-top:12px}
 .tipo label{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 6px;color:var(--tinta);cursor:pointer}.tipo label:has(:checked){background:var(--oro);color:var(--oro-t);font-weight:700}
 .tipo input{width:20px;height:20px;margin:0;accent-color:var(--rojo)}.tipo label:has(:focus-visible){outline:3px solid var(--verde);outline-offset:-3px}
+/* Editar y borrar, con icono */
+#lista .acciones{display:flex;gap:2px;margin:0}
+#lista button.icono{display:grid;place-items:center;width:36px;height:30px;padding:0;border:0;border-radius:8px;background:none;color:var(--suave)}
+#lista button.icono svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#lista button.icono:hover{background:var(--fondo);color:var(--tinta)}#lista button.icono:last-child:hover{color:var(--mal)}
+@media(max-width:600px),(pointer:coarse){#lista .acciones{gap:4px}#lista button.icono{width:44px;height:40px}#lista button.icono svg{width:22px;height:22px}}
+@media(max-width:600px){#lista li{padding:6px 0;row-gap:0}#lista li>.acciones:last-child{margin:-6px -6px -6px 0}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-editar" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.2 4.3a1.8 1.8 0 0 1 2.5 0l1 1a1.8 1.8 0 0 1 0 2.5L8.500 19zM14 6.500l3.500 3.500"/></symbol>
+  <symbol id="i-borrar" viewBox="0 0 24 24"><path d="M4 7h16M9.500 7V4.500h5V7M6.200 7l.9 12.500h9.800L17.800 7M10.200 10.800v5.200M13.800 10.800v5.200"/></symbol>
+</defs></svg>
 <div id="sin-js">
   <h1>Lotería de Navidad</h1>
   <p>Toca el botón para ver tus décimos y los premios.</p>
@@ -697,6 +708,10 @@ function brindis(texto, accion, fn) {
   if (accion) { const x = nodo('button', '', accion); x.onclick = () => { b.hidden = true; fn(); }; b.append(x); }
   clearTimeout(relojBrindis); relojBrindis = setTimeout(() => b.hidden = true, accion ? 9000 : 5000);
 }
+function botonIcono(icono, nombre) {
+  const b = nodo('button', 'icono'); b.type = 'button'; b.title = nombre; b.setAttribute('aria-label', nombre);
+  b.innerHTML = '<svg aria-hidden="true"><use href="#' + icono + '"/></svg>'; return b;
+}
 function pintar() {
   const anio = anioActivo(), r = resultados(), mios = misDecimos(), faltan = r ? pendientesDeSalir(r) : [], premios = mios.map(premioDe);
   const bruto = premios.reduce((t, p) => t + (p?.bruto || 0), 0), neto = premios.reduce((t, p) => t + (p?.neto || 0), 0);
@@ -727,8 +742,7 @@ function pintar() {
     const datosDecimo = [d.partes > 1 ? 'Entre ' + d.partes : d.importe !== PRECIO && euros(d.importe) + ' jugados', d.nota].filter(Boolean).join(' · ');
     if (datosDecimo) { const x = nodo('div', 'suave datos', datosDecimo); x.title = datosDecimo; mas.append(x); }
     if (mas.firstChild) det.append(mas);
-    const acc = nodo('div'), ed = nodo('button', 'texto', 'Editar'), bo = nodo('button', 'texto', 'Borrar');
-    ed.setAttribute('aria-label', 'Editar ' + d.numero); bo.setAttribute('aria-label', 'Borrar ' + d.numero);
+    const acc = nodo('div', 'acciones'), ed = botonIcono('i-editar', 'Editar ' + d.numero), bo = botonIcono('i-borrar', 'Borrar ' + d.numero);
     ed.onclick = () => abrirFicha({ editar: d });
     bo.onclick = () => { const j = datos.decimos.indexOf(d); datos.decimos.splice(j, 1); cambiar(); brindis('Décimo ' + d.numero + ' borrado.', 'Deshacer', () => { datos.decimos.splice(j, 0, d); cambiar(); }); };
     acc.append(ed, bo); li.append(det, acc); return li;
