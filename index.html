@@ -183,6 +183,9 @@ header #zona .fila button.grande{font-size:.95rem;padding:9px 14px}
 @media(max-width:600px){header #zona .fila{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}header #zona .fila button.grande{font-size:min(.95rem,3.6vw);padding:0 2px;min-height:42px;line-height:1.2;white-space:nowrap}
 #rapido label{font-size:min(.95rem,3.95vw)}#rapido label span{font-size:.79em;margin-left:4px}}
 @media(max-width:350px){#rapido label span{display:block;margin:0}}
+.tipo{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--linea);border-radius:10px;overflow:hidden;margin-top:12px}
+.tipo label{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 6px;color:var(--tinta);cursor:pointer}.tipo label:has(:checked){background:var(--oro);color:var(--oro-t);font-weight:700}
+.tipo input{width:20px;height:20px;margin:0;accent-color:var(--rojo)}.tipo label:has(:focus-visible){outline:3px solid var(--verde);outline-offset:-3px}
 </style>
 </head>
 <body>
@@ -300,11 +303,12 @@ header #zona .fila button.grande{font-size:.95rem;padding:9px 14px}
       </div>
       <div class="fila" id="candidatos"></div>
     </div>
+    <div class="tipo" role="radiogroup" aria-label="Qué quieres añadir"><label><input type="radio" name="tipo" id="f-es-decimo" checked>Décimo</label><label><input type="radio" name="tipo" id="f-es-participacion">Participación</label></div>
     <div class="campos">
       <label class="numero">Número<input type="text" id="f-numero" class="num" inputmode="numeric" maxlength="5" autocomplete="off" required pattern="\d{5}"></label>
-      <label class="reparto">¿Compartido?<select id="f-reparto"></select></label>
+      <label class="reparto" id="l-reparto">¿Compartido?<select id="f-reparto"></select></label>
       <label class="reparto" id="l-partes">¿Entre cuántos?<input type="number" id="f-partes" min="2" max="100" step="1" inputmode="numeric" autocomplete="off"></label>
-      <label class="reparto" id="l-importe">Euros que juegas<input type="text" id="f-importe" inputmode="decimal" autocomplete="off"></label>
+      <label class="reparto" id="l-importe"><span id="t-importe"></span><input type="text" id="f-importe" inputmode="decimal" autocomplete="off"></label>
       <label class="ancho">Comentario<input type="text" id="f-nota" maxlength="120" placeholder="Dónde lo compraste, con quién lo compartes…" autocomplete="off"></label>
     </div>
     <p class="error" id="error-decimo" role="alert"></p>
@@ -799,12 +803,23 @@ const repartoFicha = { sel: $('f-reparto'), partes: $('f-partes'), euros: $('f-i
 
 /* ---------- Ficha de un décimo ---------- */
 let leido = null, editando = null, colaFotos = [], imagen = null, turnoOCR = 0;
+// Una participación es un número con los euros que juega; se reconoce por el comienzo de su comentario
+const ES_PARTICIPACION = /^Participación(?: · |$)/;
+function verTipo() {
+  const p = $('f-es-participacion').checked, que = p ? 'participación' : 'décimo';
+  $('l-reparto').hidden = p; $('l-partes').hidden = p || $('f-reparto').value !== 'partes'; $('l-importe').hidden = !p && $('f-reparto').value !== 'otra';
+  $('t-importe').textContent = p ? 'Euros que juega (sin el donativo)' : 'Euros que juegas';
+  $('titulo-decimo').textContent = editando ? 'Editar ' + que : imagen ? 'Revisa ' + (p ? 'la ' : 'el ') + que + (colaFotos.length ? ' (quedan ' + colaFotos.length + ' fotos)' : '') : 'Añadir ' + que;
+  $('error-decimo').textContent = '';
+}
 function abrirFicha({ editar = null, foto = null, codigo = null } = {}) {
   editando = editar; imagen = foto; turnoOCR++;
   const d = editar || { numero: '', importe: PRECIO, nota: '' }; leido = editar;
-  for (const k of ['numero', 'nota']) $('f-' + k).value = d[k] || '';
+  $('f-numero').value = d.numero; $('f-nota').value = d.nota.replace(ES_PARTICIPACION, '');
   ponerReparto(repartoFicha, d);
-  $('titulo-decimo').textContent = editar ? 'Editar décimo' : foto ? 'Revisa el décimo' + (colaFotos.length ? ' (quedan ' + colaFotos.length + ' fotos)' : '') : 'Añadir décimo';
+  $(ES_PARTICIPACION.test(d.nota) ? 'f-es-participacion' : 'f-es-decimo').checked = true;
+  if ($('f-es-participacion').checked) $('f-importe').value = String(d.importe).replace('.', ',');
+  verTipo();
   $('b-guardar').textContent = editar ? 'Guardar cambios' : 'Añadir al listado';
   $('error-decimo').textContent = ''; $('candidatos').replaceChildren();
   $('bloque-foto').hidden = !foto;
@@ -818,10 +833,10 @@ function cerrarFicha() {
 }
 $('form-decimo').onsubmit = ev => {
   ev.preventDefault();
-  const n = $('f-numero').value.trim(), { serie = '', fraccion = '' } = leido?.numero === n ? leido : {}, { importe, partes, error } = leerReparto(repartoFicha);
-  const err = !/^\d{5}$/.test(n) ? 'El número debe tener 5 cifras.' : error ? 'Escribe ' + error + '.' : '';
+  const participacion = $('f-es-participacion').checked, n = $('f-numero').value.trim(), { serie = '', fraccion = '' } = !participacion && leido?.numero === n ? leido : {}, { importe, partes, error } = leerReparto(participacion ? { sel: { value: 'otra' }, euros: $('f-importe') } : repartoFicha);
+  const err = !/^\d{5}$/.test(n) ? 'El número debe tener 5 cifras.' : error ? 'Escribe ' + (participacion ? 'cuántos euros juega' : error) + '.' : '';
   if (err) return void ($('error-decimo').textContent = err);
-  const d = { numero: n, serie, fraccion, importe, partes, nota: $('f-nota').value.trim(), anio: editando ? editando.anio : anioActivo() };
+  const d = { numero: n, serie, fraccion, importe, partes, nota: [participacion && 'Participación', $('f-nota').value.trim()].filter(Boolean).join(' · '), anio: editando ? editando.anio : anioActivo() };
   if (datos.decimos.some(x => x !== editando && d.serie && d.fraccion && x.anio === d.anio && x.numero === n && x.serie === d.serie && x.fraccion === d.fraccion))
     return void ($('error-decimo').textContent = 'Ese mismo décimo ya está en el listado.');
   if (editando) Object.assign(editando, d); else datos.decimos.push(d);
@@ -1131,7 +1146,7 @@ function avisarSorteo(c) {
     : +c.anio !== anio % 10 ? 'Atención: este décimo es de Navidad, pero de otro año (acabado en ' + c.anio + ', y estás viendo ' + anio + ').' : '';
 }
 function rellenar(c) {
-  $('f-numero').value = c.numero; leido = c; avisarSorteo(c);
+  $('f-numero').value = c.numero; leido = c; if ($('f-es-participacion').checked) { $('f-es-decimo').checked = true; verTipo(); } avisarSorteo(c);
 }
 const reducir = (c, lado) => recorte(c, 0, 0, c.width, c.height, Math.round(c.height * Math.min(1, lado / Math.max(c.width, c.height))));
 
@@ -1221,6 +1236,7 @@ function eventos() {
   $('copias').hidden = !EN_WEB; $('b-recuperar').onclick = () => $('i-copia').click(); $('i-copia').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) recuperar(f); };
   if (EN_WEB) addEventListener('storage', e => { if (e.key === CLAVE && e.newValue) { datos = actualizarFormato(JSON.parse(e.newValue).datos); pintar(); } });      // la misma página abierta en otra pestaña
   $('b-camara').onclick = abrirCamara; $('b-subir').onclick = () => $('i-fotos').click(); $('b-manual').onclick = () => abrirFicha();
+  $('f-es-decimo').onchange = $('f-es-participacion').onchange = () => { verTipo(); (/^\d{5}$/.test($('f-numero').value) && $('f-es-participacion').checked ? $('f-importe') : $('f-numero')).focus(); };
   $('b-instalar').onclick = async () => { const e = instalar; instalar = null; e.prompt(); await e.userChoice.catch(() => {}); pintarInicio(); };
   $('b-cerrar-inicio').onclick = () => { try { localStorage.setItem('decimos-navidad:sin-aviso-inicio', '1'); } catch {} $('aviso-inicio').hidden = true; };
   for (const id of ['i-fotos', 'i-camara']) $(id).onchange = e => { anadirFotos([...e.target.files]); e.target.value = ''; };
