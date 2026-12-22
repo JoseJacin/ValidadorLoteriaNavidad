@@ -175,6 +175,14 @@ html:not(.js) body>:not(#sin-js),html.js #sin-js,#sin-js a[href=""],#sin-js a[hr
 #lista .premio{grid-column:2;grid-row:1;justify-self:start}#lista .mas{display:flex;flex-wrap:wrap;gap:0 10px;grid-column:1/-1;grid-row:2;line-height:1.3;min-width:0}}
 @media(max-width:600px){#lista .premio{white-space:nowrap}}
 @media(max-width:374px){#lista li{column-gap:7px}#lista .num{font-size:1.2rem}#lista .premio,#lista .premio.suave{font-size:.8rem}#lista .ganador{padding:0 5px}#lista button.texto{font-size:.78rem;padding:3px 2px}}
+/* Cabecera, comprobador y aviso compactos */
+header #zona .fila button.grande{font-size:.95rem;padding:9px 14px}
+#rapido label{white-space:nowrap}#rapido label span{display:inline;margin-left:6px}
+#aviso-inicio{display:flex;align-items:center;gap:4px 10px;font-size:.8rem;line-height:1.35;padding:7px 12px}
+#aviso-inicio p{margin:0;flex:1}#aviso-inicio:has(#b-instalar:not([hidden])) br{display:none}#aviso-inicio button{font-size:.8rem;padding:7px 10px}#b-cerrar-inicio{text-decoration:none;min-width:34px;min-height:34px}
+@media(max-width:600px){header #zona .fila{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}header #zona .fila button.grande{font-size:min(.95rem,3.6vw);padding:0 2px;min-height:42px;line-height:1.2;white-space:nowrap}
+#rapido label{font-size:min(.95rem,3.95vw)}#rapido label span{font-size:.79em;margin-left:4px}}
+@media(max-width:350px){#rapido label span{display:block;margin:0}}
 </style>
 </head>
 <body>
@@ -207,7 +215,7 @@ html:not(.js) body>:not(#sin-js),html.js #sin-js,#sin-js a[href=""],#sin-js a[hr
       <div class="fila">
         <button class="grande" id="b-camara">Hacer una foto</button>
         <button class="grande" id="b-subir">Elegir una foto</button>
-        <button class="grande" id="b-manual">Escribir el número</button>
+        <button class="grande" id="b-manual">Añadir décimo</button>
       </div>
       <input type="file" id="i-fotos" accept="image/*" multiple hidden>
       <input type="file" id="i-camara" accept="image/*" capture="environment" hidden>
@@ -217,6 +225,11 @@ html:not(.js) body>:not(#sin-js),html.js #sin-js,#sin-js a[href=""],#sin-js a[hr
   <svg height="20" style="margin-bottom:-1px" aria-hidden="true"><defs><pattern id="nieve" width="180" height="40" patternUnits="userSpaceOnUse"><path d="M0 12Q22 0 45 10T90 8T135 11T180 12V20H0Z" fill="var(--fondo)"/></pattern></defs><rect width="100%" height="20" fill="url(#nieve)"/></svg>
 </header>
 <main>
+  <div class="aviso" id="aviso-inicio" hidden>
+    <p><span id="texto-inicio"></span><br><span id="pasos-inicio"></span></p>
+    <button id="b-instalar" hidden>Añadir a pantalla de inicio</button>
+    <button class="texto" id="b-cerrar-inicio" aria-label="Cerrar este aviso">✕</button>
+  </div>
   <div class="aviso" id="aviso-guardado" hidden>
     <div class="fila"><span id="texto-guardado"></span><span class="fila"><button id="b-vincular"></button><button id="b-descargar">Guardar mis décimos</button></span></div>
   </div>
@@ -481,13 +494,27 @@ function descargar() {
   descargado = firma(); pintarGuardado();
   brindis(EN_WEB ? 'Copia guardada en tus descargas.' : 'Se ha creado un archivo nuevo con tus décimos.');
 }
+// Aviso para poner la web en la pantalla de inicio. En Android el navegador puede ofrecer su propia ventana; en iPhone y iPad solo se puede explicar
+let instalar = null;
+function pintarInicio() {
+  const u = navigator.userAgent, android = /Android/.test(u), iOS = /iPhone|iPad/.test(u) || /Macintosh/.test(u) && navigator.maxTouchPoints > 1;
+  let cerrado = false; try { cerrado = !!localStorage.getItem('decimos-navidad:sin-aviso-inicio'); } catch {}
+  // En iPhone el icono guarda su propio listado, aparte del de Safari: el aviso solo sirve antes de añadir décimos
+  $('aviso-inicio').hidden = cerrado || sinMemoria || navigator.standalone || matchMedia('(display-mode:standalone)').matches || !(android || iOS && !datos.decimos.length);
+  $('texto-inicio').textContent = (iOS ? 'Antes de añadir décimos, pon' : 'Pon') + ' la web en la pantalla de inicio para tenerla siempre a mano.';
+  $('pasos-inicio').textContent = iOS ? 'Toca Compartir y «Añadir a pantalla de inicio».' : instalar ? '' : 'Toca el menú ⋮ y «Añadir a pantalla de inicio».';
+  $('b-instalar').hidden = !instalar;
+}
+if (EN_WEB && /Android/.test(navigator.userAgent)) {
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalar = e; pintarInicio(); });
+  addEventListener('appinstalled', () => { instalar = null; $('aviso-inicio').hidden = true; });
+}
 async function pintarGuardado() {
   if (EN_WEB) {
-    const iOS = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone && !datos.decimos.length;
+    pintarInicio();
     $('estado-guardado').textContent = sinMemoria ? 'Décimos sin guardar' : '';
-    $('aviso-guardado').hidden = !sinMemoria && !iOS; $('b-vincular').hidden = true; $('b-descargar').hidden = !sinMemoria; $('b-descargar').textContent = 'Guardar una copia';
-    $('texto-guardado').textContent = sinMemoria ? 'Este navegador no deja guardar tus décimos y se perderán al cerrar. Si estás en modo privado, abre la página en una ventana normal.'
-      : 'Antes de añadir décimos, ponla en la pantalla de inicio: toca Compartir y «Añadir a pantalla de inicio». Después ábrela siempre desde ese icono.';
+    $('aviso-guardado').hidden = !sinMemoria; $('b-vincular').hidden = true; $('b-descargar').hidden = !sinMemoria; $('b-descargar').textContent = 'Guardar una copia';
+    $('texto-guardado').textContent = 'Este navegador no deja guardar tus décimos y se perderán al cerrar. Si estás en modo privado, abre la página en una ventana normal.';
     return;
   }
   const puede = 'showOpenFilePicker' in window, igual = !puede && firma() === enArchivo, hecho = !puede && firma() === descargado;      // los premios se vuelven a consultar: solo importan los décimos
@@ -1194,6 +1221,8 @@ function eventos() {
   $('copias').hidden = !EN_WEB; $('b-recuperar').onclick = () => $('i-copia').click(); $('i-copia').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) recuperar(f); };
   if (EN_WEB) addEventListener('storage', e => { if (e.key === CLAVE && e.newValue) { datos = actualizarFormato(JSON.parse(e.newValue).datos); pintar(); } });      // la misma página abierta en otra pestaña
   $('b-camara').onclick = abrirCamara; $('b-subir').onclick = () => $('i-fotos').click(); $('b-manual').onclick = () => abrirFicha();
+  $('b-instalar').onclick = async () => { const e = instalar; instalar = null; e.prompt(); await e.userChoice.catch(() => {}); pintarInicio(); };
+  $('b-cerrar-inicio').onclick = () => { try { localStorage.setItem('decimos-navidad:sin-aviso-inicio', '1'); } catch {} $('aviso-inicio').hidden = true; };
   for (const id of ['i-fotos', 'i-camara']) $(id).onchange = e => { anadirFotos([...e.target.files]); e.target.value = ''; };
   $('b-disparar').onclick = disparar; $('b-cerrar-camara').onclick = () => $('d-camara').close();
   $('b-cancelar').onclick = cerrarFicha; $('d-decimo').oncancel = e => { e.preventDefault(); cerrarFicha(); };
