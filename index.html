@@ -168,6 +168,13 @@ html:not(.js) body>:not(#sin-js),html.js #sin-js,#sin-js a[href=""],#sin-js a[hr
 #sin-js{max-width:34rem;margin:0 auto;padding:28px 20px;text-align:center}#sin-js h1{font-size:1.7rem;margin:0 0 .3em}#sin-js p{margin:.4em 0 1.6em}
 #sin-js a{display:block;border-radius:14px;padding:18px;font-weight:700;font-size:1.25rem;text-decoration:none;background:#a81c2a;color:#fff}
 #sin-js a#instalar-atajo{background:none;color:inherit;border:2px solid;font-size:1rem;padding:13px}
+/* Número premiado: tono dorado y subrayado fino */
+#lista .tocado{color:var(--oro-t);text-decoration:underline 2px #d9a520;text-underline-offset:5px}
+#lista .mas{display:contents}
+@media(max-width:600px){#lista li{grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;padding:7px 0}#lista .detalle{display:contents}#lista li>:last-child{grid-column:3;grid-row:1;margin:0;white-space:nowrap}
+#lista .premio{grid-column:2;grid-row:1;justify-self:start}#lista .mas{display:flex;flex-wrap:wrap;gap:0 10px;grid-column:1/-1;grid-row:2;line-height:1.3;min-width:0}}
+@media(max-width:600px){#lista .premio{white-space:nowrap}}
+@media(max-width:374px){#lista li{column-gap:7px}#lista .num{font-size:1.2rem}#lista .premio,#lista .premio.suave{font-size:.8rem}#lista .ganador{padding:0 5px}#lista button.texto{font-size:.78rem;padding:3px 2px}}
 </style>
 </head>
 <body>
@@ -252,7 +259,7 @@ html:not(.js) body>:not(#sin-js),html.js #sin-js,#sin-js a[href=""],#sin-js a[hr
     <p class="fila"><button id="b-copia">Guardar una copia</button><button id="b-recuperar">Recuperar una copia</button><input type="file" id="i-copia" accept=".html,text/html" hidden></p></div>
     <label>Sorteo de Navidad del año <select id="s-anio"></select></label>
   </details>
-  <p class="suave">Aplicación personal, no oficial. Antes de cobrar o tirar un décimo, compruébalo en la lista oficial.</p>
+  <p class="suave">Aplicación personal, no oficial.</p>
   <p class="suave">Antes de tirar un décimo, compruébalo también en una administración o en la lista oficial.</p>
 </main>
 
@@ -282,8 +289,6 @@ html:not(.js) body>:not(#sin-js),html.js #sin-js,#sin-js a[href=""],#sin-js a[hr
     </div>
     <div class="campos">
       <label class="numero">Número<input type="text" id="f-numero" class="num" inputmode="numeric" maxlength="5" autocomplete="off" required pattern="\d{5}"></label>
-      <label>Serie<input type="text" id="f-serie" inputmode="numeric" maxlength="3" autocomplete="off"></label>
-      <label>Fracción<input type="text" id="f-fraccion" inputmode="numeric" maxlength="2" autocomplete="off"></label>
       <label class="reparto">¿Compartido?<select id="f-reparto"></select></label>
       <label class="reparto" id="l-partes">¿Entre cuántos?<input type="number" id="f-partes" min="2" max="100" step="1" inputmode="numeric" autocomplete="off"></label>
       <label class="reparto" id="l-importe">Euros que juegas<input type="text" id="f-importe" inputmode="decimal" autocomplete="off"></label>
@@ -341,7 +346,8 @@ const anioActivo = () => datos.anio || anioAutomatico();
 const NUM_SORTEO = '102';
 const idSorteo = anio => String(13324 + (Date.UTC(anio, 11, 22) - Date.UTC(2026, 11, 22)) / 864e5) + '09' + NUM_SORTEO;
 const resultados = () => datos.resultados[anioActivo()] || null;
-const misDecimos = () => datos.decimos.filter(d => d.anio === anioActivo())      // por número; los iguales, por serie y fracción
+// La serie y la fracción no influyen en el premio: no se enseñan, solo sirven para no añadir dos veces el mismo décimo
+const misDecimos = () => datos.decimos.filter(d => d.anio === anioActivo())      // por número
   .sort((a, b) => a.numero.localeCompare(b.numero) || a.serie - b.serie || a.fraccion - b.fraccion);
 function actualizarFormato(d) {     // archivos de la primera versión
   if (d.version === 2) return d;
@@ -681,14 +687,15 @@ function pintar() {
   // Décimos
   $('titulo-lista').textContent = 'Mis décimos' + (n ? ' (' + n + ')' : '');
   $('lista').replaceChildren(...mios.map((d, i) => {
-    const li = nodo('li'), det = nodo('div', 'detalle'), p = premios[i];
-    li.append(nodo('span', 'num', d.numero));
+    const li = nodo('li'), det = nodo('div', 'detalle'), mas = nodo('div', 'mas'), p = premios[i];
+    li.append(nodo('span', 'num' + (p?.bruto ? ' tocado' : ''), d.numero));
     if (p) {
       det.append(nodo('div', 'premio' + (p.bruto ? ' ganador' : ' suave'), p.bruto ? euros(p.bruto) : faltan.length ? 'Sin premio aún' : 'No premiado'));
-      if (p.bruto) det.append(nodo('div', 'suave', p.conceptos.map(c => c[0]).join(' + ') + (d.partes > 1 ? ' (tu parte de ' + euros(p.bruto * d.partes) + ')' : '')));
+      if (p.bruto) mas.append(nodo('div', 'suave', p.conceptos.map(c => c[0]).join(' + ') + (d.partes > 1 ? ' (tu parte de ' + euros(p.bruto * d.partes) + ')' : '')));
     }
-    const datosDecimo = [d.partes > 1 ? 'Entre ' + d.partes : d.importe !== PRECIO && euros(d.importe) + ' jugados', d.nota, d.serie && 'Serie ' + d.serie, d.fraccion && 'Fr. ' + d.fraccion].filter(Boolean).join(' · ');
-    if (datosDecimo) { const x = nodo('div', 'suave datos', datosDecimo); x.title = datosDecimo; det.append(x); }
+    const datosDecimo = [d.partes > 1 ? 'Entre ' + d.partes : d.importe !== PRECIO && euros(d.importe) + ' jugados', d.nota].filter(Boolean).join(' · ');
+    if (datosDecimo) { const x = nodo('div', 'suave datos', datosDecimo); x.title = datosDecimo; mas.append(x); }
+    if (mas.firstChild) det.append(mas);
     const acc = nodo('div'), ed = nodo('button', 'texto', 'Editar'), bo = nodo('button', 'texto', 'Borrar');
     ed.setAttribute('aria-label', 'Editar ' + d.numero); bo.setAttribute('aria-label', 'Borrar ' + d.numero);
     ed.onclick = () => abrirFicha({ editar: d });
@@ -764,11 +771,11 @@ function leerReparto(c) {      // { importe, partes } o { error, campo }
 const repartoFicha = { sel: $('f-reparto'), partes: $('f-partes'), euros: $('f-importe'), cajaPartes: $('l-partes'), cajaEuros: $('l-importe') };
 
 /* ---------- Ficha de un décimo ---------- */
-let editando = null, colaFotos = [], imagen = null, turnoOCR = 0;
+let leido = null, editando = null, colaFotos = [], imagen = null, turnoOCR = 0;
 function abrirFicha({ editar = null, foto = null, codigo = null } = {}) {
   editando = editar; imagen = foto; turnoOCR++;
-  const d = editar || { numero: '', serie: '', fraccion: '', importe: PRECIO, nota: '' };
-  for (const k of ['numero', 'serie', 'fraccion', 'nota']) $('f-' + k).value = d[k] || '';
+  const d = editar || { numero: '', importe: PRECIO, nota: '' }; leido = editar;
+  for (const k of ['numero', 'nota']) $('f-' + k).value = d[k] || '';
   ponerReparto(repartoFicha, d);
   $('titulo-decimo').textContent = editar ? 'Editar décimo' : foto ? 'Revisa el décimo' + (colaFotos.length ? ' (quedan ' + colaFotos.length + ' fotos)' : '') : 'Añadir décimo';
   $('b-guardar').textContent = editar ? 'Guardar cambios' : 'Añadir al listado';
@@ -784,12 +791,12 @@ function cerrarFicha() {
 }
 $('form-decimo').onsubmit = ev => {
   ev.preventDefault();
-  const n = $('f-numero').value.trim(), serie = $('f-serie').value.trim(), fraccion = $('f-fraccion').value.trim(), { importe, partes, error } = leerReparto(repartoFicha);
-  const err = !/^\d{5}$/.test(n) ? 'El número debe tener 5 cifras.' : serie && !(+serie >= 1 && +serie <= 999) ? 'La serie va de 1 a 999.' : fraccion && !(+fraccion >= 1 && +fraccion <= 10) ? 'La fracción va de 1 a 10.' : error ? 'Escribe ' + error + '.' : '';
+  const n = $('f-numero').value.trim(), { serie = '', fraccion = '' } = leido?.numero === n ? leido : {}, { importe, partes, error } = leerReparto(repartoFicha);
+  const err = !/^\d{5}$/.test(n) ? 'El número debe tener 5 cifras.' : error ? 'Escribe ' + error + '.' : '';
   if (err) return void ($('error-decimo').textContent = err);
-  const d = { numero: n, serie: serie && String(+serie), fraccion: fraccion && String(+fraccion), importe, partes, nota: $('f-nota').value.trim(), anio: editando ? editando.anio : anioActivo() };
+  const d = { numero: n, serie, fraccion, importe, partes, nota: $('f-nota').value.trim(), anio: editando ? editando.anio : anioActivo() };
   if (datos.decimos.some(x => x !== editando && d.serie && d.fraccion && x.anio === d.anio && x.numero === n && x.serie === d.serie && x.fraccion === d.fraccion))
-    return void ($('error-decimo').textContent = 'Ese mismo décimo (número, serie y fracción) ya está en el listado.');
+    return void ($('error-decimo').textContent = 'Ese mismo décimo ya está en el listado.');
   if (editando) Object.assign(editando, d); else datos.decimos.push(d);
   cambiar(); cerrarFicha();
   ofrecerGuardado();
@@ -854,7 +861,7 @@ function filaVarios(c, aMano = false) {
   const li = nodo('li'), si = nodo('input'), et = nodo('label'), i = filasVarios.length + 1, fila = { si, c }, extra = nodo('div', 'extra');
   si.type = 'checkbox'; si.checked = true; si.id = 'v-' + i; si.onchange = contarVarios; li.append(si, nodo('span', 'chapa', i), et);
   if (c) {
-    et.htmlFor = si.id; et.append(nodo('span', 'num', c.numero), nodo('span', 'suave', 'Serie ' + c.serie + ' · Fr. ' + c.fraccion));
+    et.htmlFor = si.id; et.append(nodo('span', 'num', c.numero));
     const anio = anioActivo(), mal = c.sorteo !== NUM_SORTEO || +c.anio !== anio % 10 ? 'No es del sorteo de Navidad de ' + anio : repetido({ ...c, anio }) ? 'Ya lo tienes' : '';
     if (mal) { si.checked = false; si.disabled = true; et.append(nodo('strong', '', mal)); } else li.append(extra);
   } else {
@@ -1097,7 +1104,7 @@ function avisarSorteo(c) {
     : +c.anio !== anio % 10 ? 'Atención: este décimo es de Navidad, pero de otro año (acabado en ' + c.anio + ', y estás viendo ' + anio + ').' : '';
 }
 function rellenar(c) {
-  $('f-numero').value = c.numero; $('f-serie').value = c.serie; $('f-fraccion').value = c.fraccion; avisarSorteo(c);
+  $('f-numero').value = c.numero; leido = c; avisarSorteo(c);
 }
 const reducir = (c, lado) => recorte(c, 0, 0, c.width, c.height, Math.round(c.height * Math.min(1, lado / Math.max(c.width, c.height))));
 
@@ -1190,8 +1197,8 @@ function eventos() {
   for (const id of ['i-fotos', 'i-camara']) $(id).onchange = e => { anadirFotos([...e.target.files]); e.target.value = ''; };
   $('b-disparar').onclick = disparar; $('b-cerrar-camara').onclick = () => $('d-camara').close();
   $('b-cancelar').onclick = cerrarFicha; $('d-decimo').oncancel = e => { e.preventDefault(); cerrarFicha(); };
-  $('b-girar').onclick = () => { imagen = girar(imagen); turnoOCR++; for (const k of ['numero', 'serie', 'fraccion']) $('f-' + k).value = ''; $('error-decimo').textContent = ''; pintarFoto(); leerFoto(); };
-  for (const id of ['f-numero', 'f-serie', 'f-fraccion']) $(id).oninput = e => { e.target.value = e.target.value.replace(/\D/g, ''); };
+  $('b-girar').onclick = () => { imagen = girar(imagen); turnoOCR++; $('f-numero').value = ''; leido = null; $('error-decimo').textContent = ''; pintarFoto(); leerFoto(); };
+  $('f-numero').oninput = e => { e.target.value = e.target.value.replace(/\D/g, ''); };
   $('b-comprobar').onclick = $('b-premios').onclick = comprobar;
   $('r-numero').oninput = e => { e.target.value = e.target.value.replace(/\D/g, ''); consulta = ''; if (e.target.value.length === 5) consultar(); else pintarRapido(); };
   $('rapido').onsubmit = e => { e.preventDefault(); consultar(); $('r-numero').select(); }; $('b-pegar').onclick = abrirPegar; $('b-cerrar-pegar').onclick = () => $('d-pegar').close();
