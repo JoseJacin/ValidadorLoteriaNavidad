@@ -1,0 +1,29 @@
+{
+  "name": "Lotería de Navidad",
+  "short_name": "Mi lotería",
+  "description": "Comprueba tus décimos de la Lotería de Navidad. Aplicación personal, no oficial.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#8f1522",
+  "theme_color": "#8f1522",
+  "icons": [
+    {
+      "src": "imagenes/icono.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "imagenes/icono-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "imagenes/icono-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
