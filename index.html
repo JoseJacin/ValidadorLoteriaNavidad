@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#8f1522">
 <meta name="apple-mobile-web-app-title" content="Mi lotería">
-<link rel="apple-touch-icon" href="imagenes/icono-192.png">
+<link rel="apple-touch-icon" href="imagenes/icono-180.png">
 <link rel="icon" href="imagenes/icono.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
 <script>document.documentElement.className = 'js';</script>
@@ -478,7 +478,7 @@ function descargar() {
 async function pintarGuardado() {
   if (EN_WEB) {
     const iOS = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone && !datos.decimos.length;
-    $('estado-guardado').textContent = sinMemoria ? 'Décimos sin guardar' : datos.decimos.length ? 'Guardado en este dispositivo' : '';
+    $('estado-guardado').textContent = sinMemoria ? 'Décimos sin guardar' : '';
     $('aviso-guardado').hidden = !sinMemoria && !iOS; $('b-vincular').hidden = true; $('b-descargar').hidden = !sinMemoria; $('b-descargar').textContent = 'Guardar una copia';
     $('texto-guardado').textContent = sinMemoria ? 'Este navegador no deja guardar tus décimos y se perderán al cerrar. Si estás en modo privado, abre la página en una ventana normal.'
       : 'Antes de añadir décimos, ponla en la pantalla de inicio: toca Compartir y «Añadir a pantalla de inicio». Después ábrela siempre desde ese icono.';
